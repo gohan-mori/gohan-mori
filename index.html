@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ご飯盛りゲーム</title>
+<meta name="claude:search" content="しゃもじで茶碗にご飯を盛り付ける3Dゲーム。お題に合わせて量や形を整え、採点とコメントを受ける。和風の見た目で、スマホの指1本で遊ぶ。">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:"Shippori Mincho B1",serif;color:#1f2f57;background:#b98a5c}
+canvas{display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+.card{position:fixed;background:#fbf7ec;border:2px solid #1f2f57;box-shadow:0 4px 0 #0003}
+#odai{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;padding:10px;text-align:center}
+#odai b{display:block;font-size:21px}#odai span{font-size:13px}
+#hint{position:fixed;left:10px;right:10px;bottom:calc(128px + env(safe-area-inset-bottom));text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+#tub{position:fixed;left:16px;bottom:calc(14px + env(safe-area-inset-bottom));width:108px;height:108px;border-radius:50%;background:radial-gradient(circle,#fffdf4 0 54%,#e8c58f 56% 66%,#8a5a30 68% 72%,#d5a86b 74%);box-shadow:0 5px 0 #0004;font-size:18px}
+#done{position:fixed;right:16px;bottom:calc(32px + env(safe-area-inset-bottom));padding:16px 30px;font-size:22px;background:#c8432b;color:#fff;box-shadow:0 5px 0 #0004}
+#shamoji{position:fixed;left:0;top:0;pointer-events:none;display:none}
+#paddle{position:absolute;left:-36px;top:-42px;width:72px;height:84px;border-radius:50% 50% 45% 45%;background:#e7c690;border:2px solid #8a5a30}
+#paddle:after{content:"";position:absolute;left:25px;top:78px;width:18px;height:64px;background:#e7c690;border:2px solid #8a5a30;border-top:0;border-radius:0 0 9px 9px}
+#blob{position:absolute;left:0;top:-8px;transform:translate(-50%,-50%);border-radius:50%;z-index:1;background:radial-gradient(circle at 35% 30%,#fff,#e9e2cf);box-shadow:0 3px 5px #0004}
+#title{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;text-align:center;padding:calc(36px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));color:#fff;text-shadow:0 2px 6px #000a}
+#title h1{font-size:40px}#title button,#title a{pointer-events:auto}
+#title button{display:block;width:220px;margin:12px auto 0;padding:13px;font-size:19px;background:#fbf7ec;color:#1f2f57;text-shadow:none;box-shadow:0 5px 0 #0004}
+#title #begin{background:#c8432b;color:#fff;font-size:24px}
+#title a{display:block;margin-top:18px;color:#fff;font-size:14px}
+#how{display:none;top:50%;left:16px;right:16px;transform:translateY(-50%);max-width:440px;margin:auto;padding:18px;z-index:5;font-size:14px;line-height:1.7}
+#how ul{padding-left:1.2em;margin:8px 0}#how button{width:100%;padding:11px;background:#1f2f57;color:#fff}
+#result{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:12px;display:none;text-align:center;max-width:480px;margin:auto}
+#score{font-size:46px;line-height:1.1}
+#com{font-size:16px;margin-bottom:6px}
+#bars{display:grid;grid-template-columns:auto 1fr 32px;gap:3px 8px;font-size:12px;text-align:left;align-items:center}
+#bars i{height:8px;background:#1f2f5722}#bars u{display:block;height:100%;background:#c8432b}
+.btns{display:flex;gap:6px;margin-top:10px}
+.btns button{flex:1;padding:11px 2px;background:#1f2f57;color:#fff;font-size:14px}
+</style>
+</head>
+<body>
+<div id="odai" class="card"><b></b><span></span></div>
+<div id="hint"></div>
+<div id="title">
+ <div><h1>ご飯盛りゲーム</h1><p>お題に合わせて、最高の一杯を盛れ！</p></div>
+ <div><button id="begin">スタート</button><button id="howbtn">遊び方</button><a href="https://x.com/xpiug7" target="_blank" rel="noopener">作成者：おみー@xpiug7</a></div>
+</div>
+<div id="how" class="card"><b>遊び方</b><ul>
+ <li>おひつを長押しして、茶碗へドラッグして盛る</li>
+ <li>ご飯をタップ：表面をならす</li>
+ <li>ご飯を長押し：ぎゅっと固める(凹む・崩れにくくなる)</li>
+ <li>ご飯を上へはらう：減らす</li>
+ <li>ご飯以外をドラッグ：回転／2本指：拡大縮小</li>
+ <li>盛りすぎや片寄りは崩れてこぼれる</li>
+ <li>できたら「完成」で、お題に合わせて採点</li>
+</ul><button id="close">閉じる</button></div>
+<button id="tub">おひつ</button>
+<button id="done">完成</button>
+<div id="shamoji"><div id="paddle"></div><div id="blob"></div></div>
+<div id="result" class="card">
+  <div id="score"></div><div id="com"></div><div id="bars"></div>
+  <div class="btns"><button id="again">もう一回</button><button id="share">Xでシェア</button></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if(!window.THREE){document.body.textContent="読み込みに失敗しました。通信環境を確認して再読み込みしてください。";throw 0}
+const $=s=>document.querySelector(s);
+const R=1.5,N=44,HALF=1.65,DX=2*HALF/N,GPU=33,CELLS=N*N;
+const floorY=r=>Math.pow(Math.min(r,R)/R,2.4);
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const X=[],Z=[],F=[],IN=[],m=new Float32Array(CELLS),k=new Float32Array(CELLS);
+for(let i=0;i<CELLS;i++){X[i]=(i%N+.5)*DX-HALF;Z[i]=((i/N|0)+.5)*DX-HALF;const r=Math.hypot(X[i],Z[i]);F[i]=floorY(r);IN[i]=r<R}
+let spill=0,dirty=true,pour=null,state="play",yaw=0,pitch=.89,spin=true,turn=null,zoom=1,span=0,odai,last=-1,press=null,scoop=null,result;
+
+const ODAI=[
+ {n:"完璧な普通盛りを作れ！",d:"目安150g",g:150,t:10,w:{形:30,バランス:40,ふんわり:30}},
+ {n:"ふんわりご飯を盛れ！",d:"目安140g",g:140,t:15,w:{形:20,バランス:10,ふんわり:70}},
+ {n:"美しい山盛りを作れ！",d:"目安250g",g:250,t:25,h:1.3,w:{形:40,バランス:30,高さ:30}},
+ {n:"芸術点の高いご飯を盛れ！",d:"目安200g",g:200,t:45,w:{芸術性:50,形:30,バランス:20}},
+ {n:"ぎゅっと固めて盛れ！",d:"目安180g。長押しで圧を",g:180,t:20,w:{固さ:60,形:25,バランス:15}},
+ {n:"卵の特等席を作れ！",d:"目安160g。真ん中にくぼみ",g:160,t:20,w:{くぼみ:65,バランス:35}},
+ {n:"天までそびえる塔盛り！",d:"目安280g。固めないと崩れる",g:280,t:35,h:1.8,w:{高さ:65,固さ:15,バランス:20}},
+ {n:"表面をまっ平らにせよ！",d:"目安170g",g:170,t:20,w:{平ら:70,バランス:30}},
+ {n:"上品な小盛りを作れ！",d:"目安80g",g:80,t:8,w:{形:40,バランス:40,ふんわり:20}}];
+
+/* 3D */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x6e452a);
+const cam=new THREE.PerspectiveCamera(35,1,.1,100);
+scene.add(new THREE.HemisphereLight(0xfff8ea,0x6a4a30,.72));
+const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(-3,6,2);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.002;
+Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3});scene.add(sun);
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45,side:THREE.DoubleSide},o));
+const table=new THREE.Mesh(new THREE.PlaneGeometry(60,60),std(0x6e452a,{roughness:.8}));
+table.rotation.x=-Math.PI/2;table.position.y=-.45;table.receiveShadow=true;scene.add(table);
+const group=new THREE.Group();scene.add(group);
+function lathe(p,c){const o=new THREE.Mesh(new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(a[0],a[1])),64),std(c,{roughness:.25}));o.receiveShadow=o.castShadow=true;group.add(o);return o}
+const inner=[];for(let i=0;i<=20;i++){const r=R*i/20;inner.push([r,floorY(r)-.1])}
+inner.push([R+.02,1]);
+lathe(inner,0xf4f1e8);
+const outer=lathe([[R+.02,1],[R+.1,.98],[1.45,.5],[1.1,.02],[.72,-.22],[.7,-.45],[.56,-.45],[.55,-.3],[0,-.3]],0x24406e);
+[[R+.06,1,.035,0x24406e],[1.36,.36,.025,0xf4f1e8]].forEach(a=>{const t=new THREE.Mesh(new THREE.TorusGeometry(a[0],a[2],8,64),std(a[3]));t.rotation.x=Math.PI/2;t.position.y=a[1];group.add(t)});
+
+const RG=26,SG=64,pos=new Float32Array((RG+1)*SG*3),idx=[];
+for(let a=0;a<RG;a++)for(let b=0;b<SG;b++){const p=a*SG+b,q=a*SG+(b+1)%SG;idx.push(p,q,p+SG,q,q+SG,p+SG)}
+const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setIndex(idx);
+const base=new THREE.Mesh(geo,std(0xeee8d6,{roughness:.6}));base.receiveShadow=true;group.add(base);
+
+const GN=5000,gg=new THREE.SphereGeometry(1,6,4);gg.scale(.064,.036,.036);
+const grains=new THREE.InstancedMesh(gg,std(0xffffff,{roughness:.3,emissive:0x24221c}),GN);
+grains.castShadow=grains.receiveShadow=true;grains.frustumCulled=false;group.add(grains);
+const G=[],dum=new THREE.Object3D(),col=new THREE.Color();
+for(let i=0;i<GN;i++){const r=R*.975*Math.sqrt((i+.5)/GN),a=i*2.39996;
+ G.push({x:r*Math.cos(a),z:r*Math.sin(a),r,j:Math.random(),a:Math.random()*6.3,b:Math.random()*.9-.45});
+ grains.setColorAt(i,col.setHSL(.12,.35,.91+Math.random()*.08))}
+const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.36,40),new THREE.MeshBasicMaterial({color:0xc8432b,depthTest:false,transparent:true}));
+ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);
+
+function sample(x,z){const fx=clamp((x+HALF)/DX-.5,0,N-1.001),fz=clamp((z+HALF)/DX-.5,0,N-1.001),a=fx|0,b=fz|0,u=fx-a,v=fz-b;
+ let t=0,d=0,s=0;
+ for(const [i,w] of [[b*N+a,(1-u)*(1-v)],[b*N+a+1,u*(1-v)],[b*N+a+N,(1-u)*v],[b*N+a+N+1,u*v]]){const h=m[i]?m[i]/k[i]:0;t+=h*w;d+=k[i]*h*w;s+=h*w}
+ return [t,s?d/s:1]}
+function draw(){
+ for(let a=0;a<=RG;a++)for(let b=0;b<SG;b++){const r=R*.995*a/RG,an=b/SG*Math.PI*2,x=r*Math.cos(an),z=r*Math.sin(an),t=sample(x,z)[0],i=(a*SG+b)*3;
+  pos[i]=x;pos[i+1]=floorY(r)+(t>.02?t-.025:-.14);pos[i+2]=z}
+ geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
+ G.forEach((g,i)=>{const [t,d]=sample(g.x,g.z),f=clamp((1.8-d)/.8,0,1);
+  dum.position.set(g.x,floorY(g.r)+t-.012+g.j*.065*f,g.z);dum.rotation.set(g.b*f*.8,g.a,g.b*f);
+  dum.scale.setScalar(t>.025?1:0);dum.updateMatrix();grains.setMatrixAt(i,dum.matrix)});
+ grains.instanceMatrix.needsUpdate=true}
+
+/* ご飯の動き */
+const FN=6000,fallen=new THREE.InstancedMesh(gg,std(0xffffff,{roughness:.3,emissive:0x55524a}),FN),fly=[],heap=new Uint8Array(1600);
+fallen.castShadow=fallen.receiveShadow=true;fallen.frustumCulled=false;fallen.count=0;group.add(fallen);
+let fn=0,acc=0,av=null,cool=0,quiet=0;
+function emit(x,z){const r=Math.hypot(x,z)||.01,e=Math.max(r,R+.1+Math.random()*.15)/r,v=(.2+Math.random())/r;
+ fly.push({i:fn++%FN,x:x*e,y:1.05+Math.random()*.15,z:z*e,vx:x*v,vy:Math.random(),vz:z*v,a:Math.random()*6.3});
+ fallen.count=Math.min(fn,FN);}
+function lose(i,a){spill+=a;acc+=a*DX*DX*GPU*22;while(acc>=1){acc--;emit(X[i],Z[i])}}
+function fall(){if(!fly.length)return;
+ for(let n=fly.length-1;n>=0;n--){const g=fly[n];g.vy-=.15;g.x+=g.vx/60;g.y+=g.vy/60;g.z+=g.vz/60;
+  const c=clamp((g.z+4)*5|0,0,39)*40+clamp((g.x+4)*5|0,0,39),low=-.42+heap[c]*.006;
+  if(g.y<=low){g.y=low;fly.splice(n,1);if(heap[c]<60)heap[c]++}
+  dum.position.set(g.x,g.y,g.z);dum.rotation.set(0,g.a,0);if(g.i%20)dum.scale.setScalar(1.3);else dum.scale.set(1.8,2,3.2);dum.updateMatrix();fallen.setMatrixAt(g.i,dum.matrix)}
+ fallen.instanceMatrix.needsUpdate=true}
+function check(){if(av){if(--av.t<0){av=null;cool=40}return}
+ if(cool>0){cool--;return}
+ let mass=0,cx=0,cz=0,ks=0,peak=0;
+ for(let i=0;i<CELLS;i++){if(!m[i])continue;mass+=m[i];cx+=X[i]*m[i];cz+=Z[i]*m[i];ks+=k[i]*m[i];if(m[i]/k[i]>.05)peak=Math.max(peak,F[i]+m[i]/k[i]-1)}
+ if(!mass)return;const off=Math.hypot(cx,cz)/mass;
+ if(peak>1.05+(ks/mass-1)*2.2-off*1.2){const a=off>.08?Math.atan2(cz,cx):Math.random()*6.3;av={x:Math.cos(a),z:Math.sin(a),t:24};if(navigator.vibrate)navigator.vibrate([40,30,80])}}
+function put(i,a,kk){const th=(m[i]?m[i]/k[i]:0)+a/kk;m[i]+=a;if(th>0)k[i]=m[i]/th}
+function near(x,z,rad,fn){for(let i=0;i<CELLS;i++){const d=Math.hypot(X[i]-x,Z[i]-z);if(d<rad)fn(i,1-(d/rad)**2)}}
+function addRice(p,part){const c=[];let sum=0;near(p.x,p.z,p.rad,(i,w)=>{w*=.4+Math.random()*1.2;c.push([i,w]);sum+=w});
+ for(const [i,w] of c){const a=part*w/sum/(DX*DX);if(IN[i])put(i,a,p.k);else lose(i,a)}dirty=true}
+const DIR=[[1,1],[N,1],[N+1,1.414],[N-1,1.414]];
+function relax(){let moved=false;
+ for(let n=0;n<3;n++)for(let i=0;i<CELLS;i++)for(const [o,len] of DIR){const j=i+o;if(j>=CELLS||(!IN[i]&&!IN[j]))continue;
+  const si=IN[i]?F[i]+(m[i]?m[i]/k[i]:0):1,sj=IN[j]?F[j]+(m[j]?m[j]/k[j]:0):1;
+  const h=si>sj?i:j,l=h===i?j:i;if(!IN[h]||m[h]<=0)continue;
+  const slide=av&&F[h]+m[h]/k[h]>1&&X[h]*av.x+Z[h]*av.z>-.3;
+  const over=Math.abs(si-sj)-DX*len*(slide?.35:.9+(k[h]-1)*2.5);if(over<=.002)continue;
+  const q=Math.min(m[h],over*.14*k[h]),kk=k[h];m[h]-=q;if(IN[l])put(l,q,kk);else lose(h,q);moved=true}
+ return moved}
+function pat(x,z){const c=[];let s=0,ws=0;
+ near(x,z,.45,(i,w)=>{if(!IN[i])return;c.push([i,w]);if(m[i]>.01){s+=(F[i]+m[i]/k[i])*w;ws+=w}});
+ if(!ws)return;const avg=s/ws;let pool=0,need=0;const up=[];
+ for(const [i,w] of c){if(m[i]>.01)k[i]=Math.min(1.8,k[i]+.045*w);
+  const d=(avg-F[i]-m[i]/k[i])*.4*w;
+  if(d<0){const q=Math.min(m[i],-d*k[i]);m[i]-=q;pool+=q}else{up.push([i,d*k[i]]);need+=d*k[i]}}
+ if(need>0)for(const [i,v] of up)put(i,pool*v/need,k[i]);else for(const [i] of c)put(i,pool/c.length,k[i]);
+ dirty=true;if(navigator.vibrate)navigator.vibrate(8)}
+function squeeze(x,z){const out=[];let pool=0;
+ near(x,z,.7,i=>{if(!IN[i])return;const d=Math.hypot(X[i]-x,Z[i]-z);if(d>=.42){out.push(i);return}
+  const v=1-(d/.42)**2;if(m[i]>.01){k[i]=Math.min(1.8,k[i]+.08*v);const q=m[i]*.07*v;m[i]-=q;pool+=q}});
+ for(const i of out)put(i,pool/out.length,k[i]);dirty=true;if(navigator.vibrate)navigator.vibrate(8)}
+function take(x,z){near(x,z,.45,(i,w)=>m[i]*=1-.75*w);dirty=true}
+
+/* 操作 */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.15),hit=new THREE.Vector3();
+const wall=new THREE.Plane();
+function setRay(x,y){ndc.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(ndc,cam)}
+function riceAt(x,y){setRay(x,y);const h=ray.intersectObjects([base,outer])[0];
+ return h&&h.object===base&&sample(h.point.x,h.point.z)[0]>.03?h.point:null}
+function aim(x,y){setRay(x,y);if(pitch>.5)return ray.ray.intersectPlane(plane,hit);
+ wall.normal.set(Math.sin(yaw),0,Math.cos(yaw));return ray.ray.intersectPlane(wall,hit)}
+function moveScoop(e){const y=e.clientY-85;scoop.x=e.clientX;scoop.y=y;
+ $("#shamoji").style.transform=`translate(${e.clientX}px,${y}px)`;
+ let p=aim(e.clientX,y),low=false;
+ if(p&&Math.hypot(p.x,p.z)>R*1.1){const t=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),.42),new THREE.Vector3());if(t&&Math.hypot(t.x,t.z)>R*1.1){p=t;low=true}}
+ scoop.target=p&&Math.hypot(p.x,p.z)<4&&Math.hypot(e.clientX-70,e.clientY-(innerHeight-68))>75?{x:p.x,z:p.z}:null;
+ ring.visible=!!scoop.target;if(scoop.target)ring.position.set(p.x,low?-.38:1.15,p.z)}
+const grams=()=>8+Math.min(1,(performance.now()-scoop.t)/1600)*62;
+$("#tub").onpointerdown=e=>{if(state!=="play"||scoop)return;$("#tub").setPointerCapture(e.pointerId);
+ scoop={t:performance.now()};$("#shamoji").style.display="block";moveScoop(e)};
+$("#tub").onpointermove=e=>{if(!scoop)return;if(!scoop.amount&&Math.hypot(e.clientX-60,e.clientY-(innerHeight-70))>70)scoop.amount=grams();moveScoop(e)};
+function endScoop(cancel){if(!scoop)return;const g=scoop.amount||grams(),p=scoop.target;
+ if(p&&!cancel){if(pour)addRice(pour,pour.left);pour=null;
+  if(Math.hypot(p.x,p.z)>R*1.1){spill+=g/GPU/DX/DX;for(let n=g*22|0;n--;)emit(p.x+(Math.random()-.5)*.5,p.z+(Math.random()-.5)*.5)}
+  else pour={x:p.x,z:p.z,rad:.3+.3*g/70,k:1+.14*g/70,left:g/GPU,step:g/GPU/12}}
+ scoop=null;ring.visible=false;$("#shamoji").style.display="none"}
+$("#tub").onpointerup=()=>endScoop();$("#tub").onpointercancel=()=>endScoop(true);
+const cv=renderer.domElement;
+const pts=new Map();
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size>1){press=turn=null;span=0;return}
+ if(press||turn)return;
+ const p=state==="play"&&!scoop&&riceAt(e.clientX,e.clientY);
+ if(p)press={x:p.x,z:p.z,sx:e.clientX,sy:e.clientY,t:performance.now(),next:0};
+ else turn={id:e.pointerId,x:e.clientX,y:e.clientY}};
+cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size>1){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(span&&d){zoom=clamp(zoom*span/d,.6,1.6);look()}span=d;return}
+ if(turn){if(e.pointerId!==turn.id)return;spin=false;
+  yaw-=(e.clientX-turn.x)*.01;pitch=clamp(pitch+(e.clientY-turn.y)*.008,.1,1.5);turn.x=e.clientX;turn.y=e.clientY;look();return}
+ if(!press||press.used)return;
+ if(press.sy-e.clientY>40){take(press.x,press.z);press.used=true}
+ else if(Math.hypot(e.clientX-press.sx,e.clientY-press.sy)>15)press.moved=true};
+cv.onpointerup=e=>{pts.delete(e.pointerId);if(press&&!press.used&&!press.moved&&!press.next)pat(press.x,press.z);press=turn=null};
+cv.onpointercancel=e=>{pts.delete(e.pointerId);press=turn=null};
+cv.onwheel=e=>{zoom=clamp(zoom*(e.deltaY>0?1.08:.93),.6,1.6);look()};
+
+/* 採点 */
+function judge(){
+ let mass=0,cx=0,cz=0,ks=0,n=0,su=0,sy=0,suu=0,suy=0,peak=0;const pts=[];
+ for(let i=0;i<CELLS;i++){if(!IN[i])continue;const t=m[i]/k[i],y=F[i]+t,r=Math.hypot(X[i],Z[i]);
+  mass+=m[i];cx+=X[i]*m[i];cz+=Z[i]*m[i];ks+=k[i]*m[i];if(t>.05)peak=Math.max(peak,y-1);
+  if(r<R*.88){const u=1-r*r/(R*R);pts.push([u,y]);n++;su+=u;sy+=y;suu+=u*u;suy+=u*y}}
+ const h=Math.max(0,(n*suy-su*sy)/(n*suu-su*su)),c=(sy-h*su)/n;
+ const rmse=Math.sqrt(pts.reduce((a,[u,y])=>a+(y-c-h*u)**2,0)/n);
+ const g=mass*DX*DX*GPU,sg=spill*DX*DX*GPU,d=Math.abs(g-odai.g);
+ const q=d<=odai.t?1-.05*d/odai.t:clamp(.95-(d-odai.t)/(odai.g*.5),0,1);
+ const shape=clamp(108-rmse*450),bal=clamp(105-Math.hypot(cx,cz)/(mass||1)/R*600),ak=ks/(mass||1),
+ soft=clamp(105-(ak-1)*220),art=clamp(Math.min(1,peak/1.1)*50+shape*.25+bal*.25);
+ let cs=0,cn=0,th=0,rs=0,rn=0,fs=0,f2=0,fc=0;
+ for(let i=0;i<CELLS;i++){if(!IN[i])continue;const r=Math.hypot(X[i],Z[i]),t=m[i]/k[i],y=F[i]+t;
+  if(r<R*.2){cs+=y;cn++;th+=t}else if(r>R*.42&&r<R*.68){rs+=y;rn++}if(r<R*.75){fs+=y;f2+=y*y;fc++}}
+ const S={形:shape,バランス:bal,ふんわり:soft,芸術性:art,固さ:clamp((ak-1.03)*270),高さ:clamp(peak/(odai.h||1)*100),
+  くぼみ:th/cn>.15?clamp((rs/rn-cs/cn)/.22*100):0,平ら:clamp(110-Math.sqrt(Math.max(0,f2/fc-(fs/fc)**2))*600)};
+ const keys=Object.keys(odai.w),base_=keys.reduce((a,n)=>a+S[n]*odai.w[n],0)/100;
+ const W={形:"形に迷いが見えます。",バランス:"米が片寄っています。",ふんわり:"米が窮屈そうです。",芸術性:"芸術にはもう一歩の冒険を。",固さ:"ふわふわすぎます。もっと圧を。",高さ:"もっと天を目指せます。",くぼみ:"卵の居場所がありません。",平ら:"地形が豊かすぎます。"};
+ const total=Math.round(clamp(base_*q-Math.min(30,sg*.5)));
+ let com;
+ if(sg>15)com="テーブルにも一膳できています。";
+ else if(g>odai.g+odai.t*2)com="盛り付けというより、詰め込みです。";
+ else if(g<odai.g-odai.t*2)com="余白を恐れすぎない勇気も必要です。";
+ else if(ak>1.35&&!odai.w.固さ&&!odai.w.くぼみ&&!odai.w.高さ)com="それはもう、おにぎりの下ごしらえです。";
+ else if(total>=90)com="米の配置に無駄がない。芸術的です。";
+ else if(peak>1.3)com="これはご飯ではなく建築物です。";
+ else if(total>=75)com="あと少しで完璧でした。";
+ else com=W[keys.reduce((a,n)=>S[n]<S[a]?n:a)];
+ return {total,com,g,sg,q,s:keys.map(n=>[n,S[n]])}}
+
+/* 画面 */
+function resize(){renderer.setSize(innerWidth,innerHeight);look()}
+function look(){const w=innerWidth,h=innerHeight;cam.aspect=w/h;
+ const d=zoom*Math.max(8,2.25/(Math.tan(cam.fov*Math.PI/360)*cam.aspect));
+ cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(d);
+ cam.position.y+=.7;cam.lookAt(0,.7,0);
+ if(state==="result")cam.setViewOffset(w,h,0,h*.2,w,h);else cam.clearViewOffset();
+ cam.updateProjectionMatrix();cam.updateMatrixWorld()}
+addEventListener("resize",resize);
+function ui(){const p=state==="play";["#tub","#done","#hint"].forEach(s=>$(s).style.display=p?"":"none");$("#odai").style.display=state==="title"?"none":"";$("#title").style.display=state==="title"?"flex":"none";$("#result").style.display=state==="result"?"block":"none";resize()}
+function start(){let i;do i=Math.random()*ODAI.length|0;while(i===last);last=i;odai=ODAI[i];
+ m.fill(0);k.fill(1);spill=0;fn=acc=cool=quiet=0;av=null;fly.length=0;heap.fill(0);fallen.count=0;pour=null;press=null;dirty=true;state="play";yaw=0;pitch=.89;spin=true;turn=null;group.rotation.y=0;
+ $("#odai b").textContent=odai.n;$("#odai span").textContent=odai.d+"／評価："+Object.keys(odai.w).join("・");
+ $("#hint").innerHTML="おひつを長押し→茶碗へドラッグで盛る<br>ご飯をタップでならす／長押しでぎゅっと固める／上へはらうと減らす<br>ご飯以外の場所をドラッグで回転、2本指で拡大縮小";ui()}
+$("#done").onclick=()=>{endScoop(true);if(pour){addRice(pour,pour.left);pour=null}
+ for(let i=0;i<40&&relax();i++);
+ if(!m.some(v=>v>.05)){$("#hint").textContent="まずはご飯を盛りましょう";return}
+ draw();result=judge();state="result";
+ $("#score").textContent=result.total+"点";$("#com").textContent="「"+result.com+"」";
+ $("#bars").innerHTML=result.s.map(([n,v])=>`<span>${n}</span><i><u style="width:${v}%"></u></i><b>${Math.round(v)}</b>`).join("")
+ +`<span>量</span><span>${Math.round(result.g)}g(目安${odai.g}g)</span><b></b>`
+ +(result.sg>1?`<span>こぼれ</span><span>${Math.round(result.sg)}g</span><b></b>`:"");ui()};
+$("#again").onclick=start;
+
+/* 画像とシェア */
+function picture(){const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d");
+ cam.clearViewOffset();renderer.render(scene,cam);
+ const s=cv,q=Math.min(s.width,s.height);
+ x.fillStyle="#6e452a";x.fillRect(0,0,1080,1350);x.drawImage(s,(s.width-q)/2,(s.height-q)/2,q,q,0,150,1080,1080);
+ resize();
+ x.fillStyle="#fbf7ec";x.fillRect(0,0,1080,210);x.fillRect(0,1100,1080,250);
+ x.fillStyle="#1f2f57";x.textAlign="center";
+ const line=(t,y,z)=>{x.font=`800 ${z}px "Shippori Mincho B1",serif`;x.fillText(t,540,y,1020)};
+ line(odai.n,130,64);line(result.total+"点",1225,110);line("「"+result.com+"」",1310,46);
+ return c.toDataURL("image/png")}
+const toFile=u=>new File([Uint8Array.from(atob(u.split(",")[1]),c=>c.charCodeAt(0))],"gohan.png",{type:"image/png"});
+$("#share").onclick=()=>{const u=picture(),file=toFile(u);
+ const url=location.protocol.startsWith("http")?location.href.split(/[?#]/)[0]:"";
+ const text=`「${odai.n}」で${result.total}点！「${result.com}」 #ご飯盛りゲーム`;
+ if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],text:text+" "+url}).catch(()=>{});
+ else{window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank")}};
+
+function loop(){requestAnimationFrame(loop);
+ if(state==="play"){
+  if(scoop){const s=26+(scoop.amount||grams())*.75;Object.assign($("#blob").style,{width:s+"px",height:s*.82+"px"})}
+  if(pour){cool=Math.max(cool,30);const p=Math.min(pour.step,pour.left);addRice(pour,p);pour.left-=p;if(pour.left<=1e-6)pour=null}
+  const now=performance.now();
+  if(press&&!press.used&&!press.moved&&now-press.t>300&&now>press.next){squeeze(press.x,press.z);press.next=now+130}
+  if(relax())dirty=true;
+  check();
+ }else if(spin)group.rotation.y+=.006;
+ fall();
+ if(dirty){draw();dirty=false}
+ renderer.render(scene,cam)}
+function title(){start();state="title";for(let i=0;i<CELLS;i++)if(IN[i])m[i]=Math.max(0,1+.6*(1-(X[i]**2+Z[i]**2)/(R*R))-F[i]);ui()}
+$("#begin").onclick=start;$("#howbtn").onclick=()=>$("#how").style.display="block";$("#close").onclick=()=>$("#how").style.display="none";
+title();loop();
+</script>
+</body>
+</html>
