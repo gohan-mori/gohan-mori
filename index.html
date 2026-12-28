@@ -291,7 +291,7 @@ function picture(){const c=document.createElement("canvas");c.width=1080;c.heigh
 const toFile=u=>new File([Uint8Array.from(atob(u.split(",")[1]),c=>c.charCodeAt(0))],"gohan.png",{type:"image/png"});
 $("#share").onclick=()=>{const u=picture(),file=toFile(u);
  const url=location.protocol.startsWith("http")?location.href.split(/[?#]/)[0]:"";
- const text=`「${odai.n}」で${result.total}点！「${result.com}」 #ご飯盛りゲーム`;
+ const text=`「${odai.n}」で${result.total}点！「${result.com}」 #ご飯盛り`;
  if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],text:text+" "+url}).catch(()=>{});
  else{window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank")}};
 
